@@ -6,6 +6,7 @@ from typing import List
 from dotenv import load_dotenv
 from openai import OpenAI
 from pydantic import BaseModel, Field
+import sys
 
 from utils import iter_images, move_to_processed, write_labels
 
@@ -32,7 +33,7 @@ class ExpectedResponse(BaseModel):
 
 
 client = OpenAI(
-    api_key=os.getenv("OPENAI_API_KEY")
+    api_key=os.getenv("LLM_API_KEY")
 )
 
 
@@ -86,4 +87,4 @@ def main(limit: int):
         label_image(image)
 
 if __name__ == "__main__":
-    main(limit=10)
+    main(limit=int(sys.argv[1]))
