@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secretos
+.env
+
+# datos propios
+processed/*
+labels/*
+to_label/*
+
