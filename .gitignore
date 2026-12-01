@@ -6,9 +6,11 @@ venv/
 
 # Secretos
 .env
+config.toml
 
 # datos propios
 processed/*
 labels/*
 to_label/*
+logs/*
 

@@ -14,9 +14,11 @@ from config import(
     LABELS_DIR
 )
 
-def draw_boxes(file_name: str, thickness: int = 2, show: bool = False):
-    image = cv2.imread(str(PROCESSED_DIR.joinpath(file_name)))
-    labels = json.load(open(LABELS_DIR.joinpath(f"{Path(file_name).stem}.json")))
+def draw_boxes(image_path: Path, thickness: int = 2, show: bool = False):
+    file_name = image_path.name
+    batch_dir = image_path.resolve().parent.relative_to(PROCESSED_DIR)
+    image = cv2.imread(str(image_path))
+    labels = json.load(open(LABELS_DIR.joinpath(batch_dir, f"{image_path.stem}.json")))
     detections = labels["detections"]
     for d in detections:
         class_name = d["class"]
@@ -27,8 +29,9 @@ def draw_boxes(file_name: str, thickness: int = 2, show: bool = False):
         y2 = coords["y2"]
         cv2.rectangle(image, (x1, y1), (x2, y2), (0, 0, 255), thickness)
 
-    cv2.imwrite(str(PROCESSED_DIR.joinpath(f"{Path(file_name).stem}_annotated.jpg")), image)
     cv2.putText(image, class_name, (x1, y1), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
+    
+    cv2.imwrite(str(image_path.parent.joinpath(f"{image_path.stem}_annotated.jpg")), image)
     if show:
         cv2.imshow(file_name, image)
         cv2.waitKey(0)
@@ -59,7 +62,7 @@ def parse_args() -> argparse.Namespace:
 def main():
     args = parse_args()
     draw_boxes(
-        file_name=Path(args.file_name).name,
+        image_path=Path(args.file_name),
         thickness=args.thickness,
         show=args.show,
     )
