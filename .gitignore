@@ -14,3 +14,7 @@ labels/*
 to_label/*
 logs/*
 
+# Diseños
+header/header.html
+header/json.png
+header/cat.png
