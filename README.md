@@ -1,93 +1,81 @@
 ![Etiquetado automático con LLMs](header/header.png)
 
 # Etiquetado automático con LLMs
-Este proyecto permite etiquetar batches de imagenes con LLM por medio de API
 
-## Estructura del proyecto
-Al clonar este proyecto se debe crear la siguiente estructura:
-- `config.toml`
-En este archivo se debe definir las clases a buscar para el etiquetado, ejemplo:
+Manda imágenes de `to_label/` a un modelo de visión (API de OpenAI) y guarda un JSON de bounding boxes por imagen.
+
+## Setup
+
+Python 3.11+.
+
+```
+pip install -r requirements.txt
+```
+
+`.env`:
+
+```
+LLM_API_KEY=
+MODEL_NAME=
+```
+
+`config.toml` lista las clases a buscar. No se versiona.
+
 ```toml
 classes = [
-    "Box",
+    "Car_Plate",
 ]
 ```
-- `to_label/`
-En este directorio se deben subir las imagenes que se buscan etiquetar
-# Ejecutar el etiquetado
-Para etiquetar un primer lote de ímagenes primero se debe definir el modelo a usar. Este proyecto por defecto usa la librería de OpenAI.
-En las variables de entorno se debe colocar:
-- `MODEL_NAME`: Nombre del modelo a usar (id). Ejemplo: `gpt-6-luna`
-- `LLM_API_KEY`: API Key del servicio
 
-Con eso una vez definido, se puede emplear el script con:
-```python
-python script.py [LIMITE DE IMAGENES A TRABAJAR]
-```
-Ejemplo:
-```python
-python script.py 10
-```
-Así el script trabajará sobre 10 imagenes del directorio `to_label/`
-**Importante**: El proyecto tomará cada imagen que trabaja, guarda sus labels, y mueve dicha imagen a `processed/` con el mismo nombre. Así si el modelo falla en una respuesta, se agotan los créditos de API, algun rate limit, o cualquier otro fallo, la misma imagen no se procesa dos veces y sus labels quedan guardados en `labels/` con el nombre `nombre_original_de_la_imagen.json`
+Formatos: `.jpg`, `.jpeg`, `.png`.
 
-En dichos archivos de labels en `labels/` llevarán la siguiente estructura, por ejemplo:
+## Etiquetar
+
+```
+python script.py LIMITE
+```
+
+Con nombre de lote y costo (los precios son por `--pricing_unit` tokens, por defecto 1 000 000):
+
+```
+python script.py 10 --batch primer-lote --input_pricing 0.1 --output_pricing 0.5
+```
+
+`--batch` exige `--input_pricing` y `--output_pricing`. Escribe `logs/<batch>.md` y guarda en `processed/<batch>/` y `labels/<batch>/`. Sin `--batch`, imágenes y labels van directo a `processed/` y `labels/`.
+
+Si la API responde, la imagen sale de `to_label/`. Si falla antes de escribir el JSON, se queda ahí.
+
+## Labels
+
+Un JSON por imagen, mismo stem:
 
 ```json
 {
-    "file_name": "IMG_8309 (1).JPG",
+    "file_name": "IMG_0458.JPG",
     "detections": [
         {
-            "class": "Box",
-            "coords": {
-                "x1": 525,
-                "y1": 1085,
-                "x2": 1250,
-                "y2": 2190
-            }
-        },
-        {
-            "class": "Box",
-            "coords": {
-                "x1": 1715,
-                "y1": 1550,
-                "x2": 2360,
-                "y2": 2400
-            }
+            "class": "Car_Plate",
+            "coords": { "x1": 525, "y1": 1085, "x2": 1250, "y2": 2190 }
         }
-    ]
+    ],
+    "dimention_width": 3024,
+    "dimention_height": 4032,
+    "token_usage": {
+        "input_tokens": 3200,
+        "output_tokens": 180
+    }
 }
 ```
 
-Lo que indica que en `processed/IMG_8309 (1).JPG`, (anteriormente en `to_label/IMG_8309 (1).JPG`) se encontraron dos objetos de clases Box
+`coords` está en píxeles de la imagen original.
 
-# Comprobar el etiquetado
-Se encuentra el script `draw_boxes.py`, el cual se podrá ejecutar en CLI:
+## Revisar
 
-```pwsh
-python draw_boxes.py <file_name> [-t THICKNESS] [--show]
+La ruta tiene que colgar de `processed/`. El script usa esa carpeta para ubicar el JSON del lote.
+
+```
+python draw_boxes.py processed/primer-lote/IMG_0458.JPG
+python draw_boxes.py processed/primer-lote/IMG_0458.JPG -t 4 --show
 ```
 
-Parámetros:
-- `file_name` (obligatorio): Nombre del archivo de imagen dentro de `processed/` (también acepta una ruta, ya que extrae el nombre del archivo automáticamente).
-- `-t`, `--thickness` (opcional): Grosor de las líneas de los recuadros en píxeles. Por defecto es `2`.
-- `--show` (opcional): Abre una ventana mostrando la imagen resultante (presiona cualquier tecla para cerrarla).
-
-Ejemplos:
-```pwsh
-# Solo guarda la imagen anotada
-python draw_boxes.py "IMG_8309 (1).JPG"
-
-# Guarda y muestra la imagen con un grosor de línea de 4px
-python draw_boxes.py "processed/IMG_8309 (1).JPG" -t 4 --show
-```
-
-El resultado se guardará en `processed/` con el sufijo `_annotated.jpg` (por ejemplo, `processed/IMG_8309 (1)_annotated.jpg`).
-
-## Requisitos
-- Python 3.11+ (por `tomllib`)
-- Dependencias: `openai`, `pydantic`, `python-dotenv`, `opencv-python`
-
-```pwsh
-pip -r install requirements.txt
-```
+Deja `<stem>_annotated.jpg` junto a la imagen. `--show` abre una ventana; cualquier tecla la cierra. `-t` es el grosor del rectángulo, por defecto 2.
